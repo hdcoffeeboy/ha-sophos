@@ -1,0 +1,4 @@
+[sophos]
+host = YOUR_FIREWALL_IP
+username = YOUR_API_USERNAME
+password = YOUR_API_PASSWORD
