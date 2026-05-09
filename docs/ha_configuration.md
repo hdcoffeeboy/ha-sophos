@@ -1,7 +1,9 @@
 # HA Sophos Configuration
 
 ## Commmand Lione Sensor
+Queries the current status of a firewall rule directly from Sophos.
 
+```yaml
 command_line:
   - sensor:
       name: "Sophos Rule - VLANs to NAS"
@@ -11,9 +13,10 @@ command_line:
         --rule VLANs_to_NAS --status query
       value_template: "{{ 'on' if value == 'on' else 'off' }}"
       scan_interval: 60
-
+```
 ## Shell Command
 
+```yaml
 shell_command:
 # add a named host to a rule's SOURCE list
   sophos_add_network: >
@@ -29,9 +32,10 @@ shell_command:
   sophos_set_rule:
     python3 /config/python_scripts/sophos_set_rule_status.py
     --rule "{{ rule }}" --type "{{ type | default('FirewallRule') }}" --status "{{ status }}"
-
+```
 ## Script
 
+```yaml
 script:
   sophos_set_rule:
     alias: "Sophos Set Rule Status"
@@ -55,9 +59,10 @@ script:
       - action: homeassistant.update_entity
         target:
           entity_id: "{{ entity_id }}"
-
+```
 ## Template Switch
 
+```yaml
 template:
 - switch:
   - name: VLANs to NAS
@@ -78,3 +83,4 @@ template:
         type: FirewallRule
         status: disable
         entity_id: sensor.sophos_rule_vlans_to_nas
+```
