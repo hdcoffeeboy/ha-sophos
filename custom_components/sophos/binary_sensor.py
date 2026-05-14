@@ -11,6 +11,7 @@ from datetime import timedelta
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
@@ -132,3 +133,13 @@ class SophosFirewallRuleSensor(CoordinatorEntity, BinarySensorEntity):
             if rule["name"] == self._rule_name:
                 return {"policy_type": rule["policy_type"]}
         return {}
+    
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return device information."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.coordinator._config[CONF_HOST])},
+            name="Sophos Firewall",
+            manufacturer="Sophos",
+            model="Firewall",
+    )
