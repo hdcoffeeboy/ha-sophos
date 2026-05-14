@@ -115,7 +115,7 @@ class SophosFirewallRuleSensor(CoordinatorEntity, BinarySensorEntity):
         """Initialise the sensor."""
         super().__init__(coordinator)
         self._rule_name = rule["name"]
-        self._attr_name = f"Sophos Rule - {self._rule_name}"
+        self._attr_name = "Status"
         self._attr_unique_id = f"sophos_rule_{self._rule_name.lower().replace(' ', '_')}"
 
     @property
@@ -136,10 +136,11 @@ class SophosFirewallRuleSensor(CoordinatorEntity, BinarySensorEntity):
     
     @property
     def device_info(self) -> DeviceInfo:
-        """Return device information."""
+        """Return device information for this rule."""
         return DeviceInfo(
-            identifiers={(DOMAIN, self.coordinator._config[CONF_HOST])},
-            name="Sophos Firewall",
+            identifiers={(DOMAIN, f"{self.coordinator._config[CONF_HOST]}_rule_{self._rule_name}")},
+            name=self._rule_name,
             manufacturer="Sophos",
-            model="Firewall",
-    )
+            model="Firewall Rule",
+            via_device=(DOMAIN, self.coordinator._config[CONF_HOST]),
+        )
