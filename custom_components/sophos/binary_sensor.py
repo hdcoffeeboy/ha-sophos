@@ -8,7 +8,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import timedelta
 
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -105,30 +105,30 @@ class SophosDataUpdateCoordinator(DataUpdateCoordinator):
             raise UpdateFailed(f"Error communicating with Sophos: {err}") from err
 
 
-class SophosFirewallRuleSensor(CoordinatorEntity, SensorEntity):
-    """Sensor entity representing a Sophos firewall rule."""
+class SophosFirewallRuleSensor(CoordinatorEntity, BinarySensorEntity):
+    """Binary sensor entity representing a Sophos firewall rule."""
+
+    _attr_device_class = None
 
     def __init__(self, coordinator: SophosDataUpdateCoordinator, rule: dict) -> None:
         """Initialise the sensor."""
         super().__init__(coordinator)
-        self._rule_name  = rule["name"]
-        self._attr_name  = f"Sophos Rule - {self._rule_name}"
+        self._rule_name = rule["name"]
+        self._attr_name = f"Sophos Rule - {self._rule_name}"
         self._attr_unique_id = f"sophos_rule_{self._rule_name.lower().replace(' ', '_')}"
 
     @property
-    def native_value(self) -> str:
-        """Return the state of the sensor."""
+    def is_on(self) -> bool:
+        """Return true if the rule is enabled."""
         for rule in self.coordinator.data:
             if rule["name"] == self._rule_name:
-                return "on" if rule["status"] == "Enable" else "off"
-        return "unknown"
+                return rule["status"] == "Enable"
+        return False
 
     @property
     def extra_state_attributes(self) -> dict:
         """Return additional attributes."""
         for rule in self.coordinator.data:
             if rule["name"] == self._rule_name:
-                return {
-                    "policy_type": rule["policy_type"],
-                }
+                return {"policy_type": rule["policy_type"]}
         return {}
