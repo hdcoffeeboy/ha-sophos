@@ -7,6 +7,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN, CONF_HOST, CONF_USERNAME, CONF_PASSWORD, CONF_PORT, DEFAULT_PORT
+from .sensor import SophosDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -15,18 +16,18 @@ PLATFORMS: list[str] = ["sensor"]
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Sophos Firewall from a config entry."""
-    host     = entry.data[CONF_HOST]
-    username = entry.data[CONF_USERNAME]
-    password = entry.data[CONF_PASSWORD]
-    port     = entry.data.get(CONF_PORT, DEFAULT_PORT)
+    config = {
+        CONF_HOST:     entry.data[CONF_HOST],
+        CONF_USERNAME: entry.data[CONF_USERNAME],
+        CONF_PASSWORD: entry.data[CONF_PASSWORD],
+        CONF_PORT:     entry.data.get(CONF_PORT, DEFAULT_PORT),
+    }
+
+    coordinator = SophosDataUpdateCoordinator(hass, config)
+    await coordinator.async_config_entry_first_refresh()
 
     hass.data.setdefault(DOMAIN, {})
-    hass.data[DOMAIN][entry.entry_id] = {
-        CONF_HOST: host,
-        CONF_USERNAME: username,
-        CONF_PASSWORD: password,
-        CONF_PORT: port,
-    }
+    hass.data[DOMAIN][entry.entry_id] = coordinator
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
