@@ -47,12 +47,21 @@ def get_nat_rules(host: str, username: str, password: str, port: int) -> list[di
     for rule in root.findall("NATRule"):
         name   = rule.findtext("Name", "")
         status = rule.findtext("Status", "")
+
+        outbound_interfaces = [i.text for i in rule.findall("OutboundInterfaces/Interface")]
+
         if name and not name.startswith("#") and not name.startswith("["):
             rules.append({
-                "name":   name,
-                "status": status,
+                "name":                        name,
+                "status":                      status,
+                "description":                 rule.findtext("Description", ""),
+                "linked_firewall_rule":        rule.findtext("LinkedFirewallrule", ""),
+                "translated_source":           rule.findtext("TranslatedSource", ""),
+                "translated_destination":      rule.findtext("TranslatedDestination", ""),
+                "translated_service":          rule.findtext("TranslatedService", ""),
+                "outbound_interfaces":         outbound_interfaces,
+                "override_interface_nat_policy": rule.findtext("OverrideInterfaceNATPolicy", ""),
             })
-
     return rules
 
 
@@ -88,4 +97,15 @@ class SophosNATRuleSensor(CoordinatorEntity, BinarySensorEntity):
     @property
     def extra_state_attributes(self) -> dict:
         """Return additional attributes."""
+        for rule in self.coordinator.data.get("nat_rules", []):
+            if rule["name"] == self._rule_name:
+                return {
+                    "description":                   rule["description"],
+                    "linked_firewall_rule":          rule["linked_firewall_rule"],
+                    "translated_source":             rule["translated_source"],
+                    "translated_destination":        rule["translated_destination"],
+                    "translated_service":            rule["translated_service"],
+                    "outbound_interfaces":           rule["outbound_interfaces"],
+                    "override_interface_nat_policy": rule["override_interface_nat_policy"],
+                }
         return {}

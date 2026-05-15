@@ -48,13 +48,39 @@ def get_firewall_rules(host: str, username: str, password: str, port: int) -> li
         name   = rule.findtext("Name", "")
         status = rule.findtext("Status", "")
         policy = rule.findtext("PolicyType", "")
+
+        # Zones
+        source_zones = [z.text for z in rule.findall("NetworkPolicy/SourceZones/Zone")]
+        dest_zones   = [z.text for z in rule.findall("NetworkPolicy/DestinationZones/Zone")]
+
+        # Networks
+        source_networks = [n.text for n in rule.findall("NetworkPolicy/SourceNetworks/Network")]
+        dest_networks   = [n.text for n in rule.findall("NetworkPolicy/DestinationNetworks/Network")]
+
+        # Policy settings
+        action     = rule.findtext("NetworkPolicy/Action", "")
+        schedule   = rule.findtext("NetworkPolicy/Schedule", "")
+        log        = rule.findtext("NetworkPolicy/LogTraffic", "")
+        web_filter = rule.findtext("NetworkPolicy/WebFilter", "")
+        app_control = rule.findtext("NetworkPolicy/ApplicationControl", "")
+        ips        = rule.findtext("NetworkPolicy/IntrusionPrevention", "")
+
         if name and not name.startswith("#") and not name.startswith("["):
             rules.append({
-                "name":        name,
-                "status":      status,
-                "policy_type": policy,
+                "name":            name,
+                "status":          status,
+                "policy_type":     policy,
+                "action":          action,
+                "source_zones":    source_zones,
+                "dest_zones":      dest_zones,
+                "source_networks": source_networks,
+                "dest_networks":   dest_networks,
+                "schedule":        schedule,
+                "log_traffic":     log,
+                "web_filter":      web_filter,
+                "app_control":     app_control,
+                "ips":             ips,
             })
-
     return rules
 
 
@@ -92,5 +118,17 @@ class SophosFirewallRuleSensor(CoordinatorEntity, BinarySensorEntity):
         """Return additional attributes."""
         for rule in self.coordinator.data.get("firewall_rules", []):
             if rule["name"] == self._rule_name:
-                return {"policy_type": rule["policy_type"]}
+                return {
+                    "policy_type":     rule["policy_type"],
+                    "action":          rule["action"],
+                    "source_zones":    rule["source_zones"],
+                    "dest_zones":      rule["dest_zones"],
+                    "source_networks": rule["source_networks"],
+                    "dest_networks":   rule["dest_networks"],
+                    "schedule":        rule["schedule"],
+                    "log_traffic":     rule["log_traffic"],
+                    "web_filter":      rule["web_filter"],
+                    "app_control":     rule["app_control"],
+                    "ips":             rule["ips"],
+                }
         return {}
