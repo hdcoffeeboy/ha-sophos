@@ -15,6 +15,8 @@ from homeassistant.helpers.update_coordinator import (
 from .const import DOMAIN, CONF_HOST, CONF_USERNAME, CONF_PASSWORD, CONF_PORT, DEFAULT_PORT, DEFAULT_SCAN_INTERVAL
 from .firewall_rule import get_firewall_rules, SophosFirewallRuleSensor
 from .nat_rule import get_nat_rules, SophosNATRuleSensor
+from .interface import get_interfaces, SophosInterfaceSensor
+from .vlan import get_vlans, SophosVLANSensor
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,9 +51,25 @@ class SophosDataUpdateCoordinator(DataUpdateCoordinator):
                 self._config[CONF_PASSWORD],
                 self._config.get(CONF_PORT, DEFAULT_PORT),
             )
+            interfaces = await self.hass.async_add_executor_job(
+                get_interfaces,
+                self._config[CONF_HOST],
+                self._config[CONF_USERNAME],
+                self._config[CONF_PASSWORD],
+                self._config.get(CONF_PORT, DEFAULT_PORT),
+            )
+            vlans = await self.hass.async_add_executor_job(
+                get_vlans,
+                self._config[CONF_HOST],
+                self._config[CONF_USERNAME],
+                self._config[CONF_PASSWORD],
+                self._config.get(CONF_PORT, DEFAULT_PORT),
+            )
             return {
                 "firewall_rules": firewall_rules,
                 "nat_rules":      nat_rules,
+                "interfaces":     interfaces,
+                "vlans":          vlans,
             }
         except Exception as err:
             raise UpdateFailed(f"Error communicating with Sophos: {err}") from err
@@ -74,6 +92,14 @@ async def async_setup_entry(
     entities.extend(
         SophosNATRuleSensor(coordinator, rule)
         for rule in coordinator.data["nat_rules"]
+    )
+    entities.extend(
+        SophosInterfaceSensor(coordinator, iface)
+        for iface in coordinator.data["interfaces"]
+    )
+    entities.extend(
+        SophosVLANSensor(coordinator, vlan)
+        for vlan in coordinator.data["vlans"]
     )
 
     async_add_entities(entities)
