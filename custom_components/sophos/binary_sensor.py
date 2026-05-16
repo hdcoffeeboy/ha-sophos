@@ -13,8 +13,8 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .const import DOMAIN, CONF_HOST, CONF_USERNAME, CONF_PASSWORD, CONF_PORT, DEFAULT_PORT, DEFAULT_SCAN_INTERVAL
-from .firewall_rule import get_firewall_rules, SophosFirewallRuleSensor
-from .nat_rule import get_nat_rules, SophosNATRuleSensor
+from .firewall_rule import get_firewall_rules
+from .nat_rule import get_nat_rules
 from .interface import get_interfaces, SophosInterfaceSensor
 from .vlan import get_vlans, SophosVLANSensor
 
@@ -85,14 +85,6 @@ async def async_setup_entry(
 
     entities = []
 
-    entities.extend(
-        SophosFirewallRuleSensor(coordinator, rule)
-        for rule in coordinator.data["firewall_rules"]
-    )
-    entities.extend(
-        SophosNATRuleSensor(coordinator, rule)
-        for rule in coordinator.data["nat_rules"]
-    )
     entities.extend(
         SophosInterfaceSensor(coordinator, iface)
         for iface in coordinator.data["interfaces"]
