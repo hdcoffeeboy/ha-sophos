@@ -15,6 +15,7 @@ from homeassistant.helpers.update_coordinator import (
 from .const import DOMAIN, CONF_HOST, CONF_USERNAME, CONF_PASSWORD, CONF_PORT, DEFAULT_PORT, DEFAULT_SCAN_INTERVAL
 from .firewall_rule import get_firewall_rules
 from .nat_rule import get_nat_rules
+from .mac_host import get_mac_hosts
 from .interface import get_interfaces, SophosInterfaceSensor
 from .vlan import get_vlans, SophosVLANSensor
 
@@ -65,11 +66,19 @@ class SophosDataUpdateCoordinator(DataUpdateCoordinator):
                 self._config[CONF_PASSWORD],
                 self._config.get(CONF_PORT, DEFAULT_PORT),
             )
+            mac_hosts = await self.hass.async_add_executor_job(
+                get_mac_hosts,
+                self._config[CONF_HOST],
+                self._config[CONF_USERNAME],
+                self._config[CONF_PASSWORD],
+                self._config.get(CONF_PORT, DEFAULT_PORT),
+            )
             return {
                 "firewall_rules": firewall_rules,
                 "nat_rules":      nat_rules,
                 "interfaces":     interfaces,
                 "vlans":          vlans,
+                "mac_hosts":      mac_hosts,
             }
         except Exception as err:
             raise UpdateFailed(f"Error communicating with Sophos: {err}") from err

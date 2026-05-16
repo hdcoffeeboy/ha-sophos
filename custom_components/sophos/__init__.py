@@ -13,7 +13,7 @@ from .binary_sensor import SophosDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS: list[str] = ["binary_sensor", "switch"]
+PLATFORMS: list[str] = ["binary_sensor", "sensor", "switch"]
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Sophos Firewall from a config entry."""
