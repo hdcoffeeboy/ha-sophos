@@ -130,5 +130,7 @@ class SophosFirewallRuleSensor(CoordinatorEntity, BinarySensorEntity):
                     "web_filter":      rule["web_filter"],
                     "app_control":     rule["app_control"],
                     "ips":             rule["ips"],
+                    "position":   rule.findtext("Position", ""),
+                    "after_name": rule.findtext("After/Name", ""),
                 }
         return {}

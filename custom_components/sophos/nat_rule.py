@@ -107,5 +107,7 @@ class SophosNATRuleSensor(CoordinatorEntity, BinarySensorEntity):
                     "translated_service":            rule["translated_service"],
                     "outbound_interfaces":           rule["outbound_interfaces"],
                     "override_interface_nat_policy": rule["override_interface_nat_policy"],
+                    "position":   rule.findtext("Position", ""),
+                    "after_name": rule.findtext("After/Name", ""),
                 }
         return {}
