@@ -6,10 +6,12 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
+from homeassistant.components.http import StaticPathConfig
 
 from .const import DOMAIN, CONF_HOST, CONF_USERNAME, CONF_PASSWORD, CONF_PORT, DEFAULT_PORT
 from .binary_sensor import SophosDataUpdateCoordinator
 from .services import register_services
+from pathlib import Path
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,6 +42,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         manufacturer="Sophos",
         model="Firewall",
     )
+
+    # Register static path for custom card
+    await hass.http.async_register_static_paths([
+        StaticPathConfig(
+            "/sophos_static/sophos-rule-card.js",
+            str(Path(__file__).parent / "www" / "sophos-rule-card.js"),
+            False,
+        )
+    ])
 
     # Register services
     await register_services(hass, config, coordinator)
