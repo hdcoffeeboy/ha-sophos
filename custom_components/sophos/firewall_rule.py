@@ -50,20 +50,20 @@ def get_firewall_rules(host: str, username: str, password: str, port: int) -> li
         policy = rule.findtext("PolicyType", "")
 
         # Zones
-        source_zones = [z.text for z in rule.findall("NetworkPolicy/SourceZones/Zone")]
-        dest_zones   = [z.text for z in rule.findall("NetworkPolicy/DestinationZones/Zone")]
+        source_zones = [z.text for z in rule.findall("NetworkPolicy/SourceZones/Zone")] or ["Any"]
+        dest_zones   = [z.text for z in rule.findall("NetworkPolicy/DestinationZones/Zone")] or ["Any"]
 
         # Networks
-        source_networks = [n.text for n in rule.findall("NetworkPolicy/SourceNetworks/Network")]
-        dest_networks   = [n.text for n in rule.findall("NetworkPolicy/DestinationNetworks/Network")]
+        source_networks = [n.text for n in rule.findall("NetworkPolicy/SourceNetworks/Network") if n.text] or ["Any"]
+        dest_networks   = [n.text for n in rule.findall("NetworkPolicy/DestinationNetworks/Network") if n.text] or ["Any"]
 
         # Policy settings
-        action     = rule.findtext("NetworkPolicy/Action", "")
-        schedule   = rule.findtext("NetworkPolicy/Schedule", "")
-        log        = rule.findtext("NetworkPolicy/LogTraffic", "")
-        web_filter = rule.findtext("NetworkPolicy/WebFilter", "")
-        app_control = rule.findtext("NetworkPolicy/ApplicationControl", "")
-        ips        = rule.findtext("NetworkPolicy/IntrusionPrevention", "")
+        action     = rule.findtext("NetworkPolicy/Action", "") or rule.findtext("UserPolicy/Action", "")
+        schedule   = rule.findtext("NetworkPolicy/Schedule", "") or rule.findtext("UserPolicy/Schedule", "")
+        log        = rule.findtext("NetworkPolicy/LogTraffic", "") or rule.findtext("UserPolicy/LogTraffic", "")
+        web_filter = rule.findtext("NetworkPolicy/WebFilter", "") or rule.findtext("UserPolicy/WebFilter", "")
+        app_control = rule.findtext("NetworkPolicy/ApplicationControl", "") or rule.findtext("UserPolicy/ApplicationControl", "")
+        ips        = rule.findtext("NetworkPolicy/IntrusionPrevention", "") or rule.findtext("UserPolicy/IntrusionPrevention", "")
 
         if name and not name.startswith("#") and not name.startswith("["):
             rules.append({

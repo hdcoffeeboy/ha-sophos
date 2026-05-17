@@ -58,3 +58,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.services.remove(DOMAIN, "remove_from_rule")
 
     return unload_ok
+
+def __init__(self, coordinator, rule: dict) -> None:
+    """Initialise the sensor."""
+    _LOGGER.debug("Creating FirewallRuleMembershipSensor for rule: %s", rule)
+    super().__init__(coordinator)
+    self._rule_name      = rule.get("name", "unknown")
+    self._attr_name      = "MAC Host Members"
+    self._attr_unique_id = f"sophos_rule_mac_members_{self._rule_name.lower().replace(' ', '_')}"
+    _LOGGER.debug("Created FirewallRuleMembershipSensor: %s", self._rule_name)

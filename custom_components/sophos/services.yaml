@@ -1,0 +1,37 @@
+add_to_rule:
+  name: Add to Firewall Rule
+  description: Add a network host to a firewall rule's source networks.
+  fields:
+    rule_name:
+      name: Rule Name
+      description: The name of the firewall rule (case-sensitive).
+      required: true
+      example: "VLANs_to_NAS"
+      selector:
+        text:
+    network_name:
+      name: Network Name
+      description: The name of the MAC host or network object to add.
+      required: true
+      example: "BathroomHeat2"
+      selector:
+        text:
+
+remove_from_rule:
+  name: Remove from Firewall Rule
+  description: Remove a network host from a firewall rule's source networks.
+  fields:
+    rule_name:
+      name: Rule Name
+      description: The name of the firewall rule (case-sensitive).
+      required: true
+      example: "VLANs_to_NAS"
+      selector:
+        text:
+    network_name:
+      name: Network Name
+      description: The name of the MAC host or network object to remove.
+      required: true
+      example: "BathroomHeat2"
+      selector:
+        text:
