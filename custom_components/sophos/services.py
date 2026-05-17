@@ -192,14 +192,16 @@ async def _handle_remove_from_rule(hass: HomeAssistant, call: ServiceCall, confi
     _LOGGER.info("Removed '%s' from source networks of '%s'", network_name, rule_name)
 
 
-async def register_services(hass: HomeAssistant, config: dict) -> None:
+async def register_services(hass: HomeAssistant, config: dict, coordinator) -> None:
     """Register Sophos services."""
 
     async def handle_add_to_rule(call: ServiceCall) -> None:
         await _handle_add_to_rule(hass, call, config)
+        await coordinator.async_request_refresh()
 
     async def handle_remove_from_rule(call: ServiceCall) -> None:
         await _handle_remove_from_rule(hass, call, config)
+        await coordinator.async_request_refresh()
 
     hass.services.async_register(
         DOMAIN,
