@@ -112,8 +112,7 @@ class SophosMACHostSensor(CoordinatorEntity, SensorEntity):
         matched = self._find_matching_device(self._hass)
         if matched is not None:
             return DeviceInfo(
-                identifiers=matched.identifiers,
-                connections=matched.connections,
+                connections={(dr.CONNECTION_NETWORK_MAC, self._mac_address.lower())},
             )
         return DeviceInfo(
             identifiers={(DOMAIN, f"{self.coordinator._config[CONF_HOST]}_mac_host_{self._host_name}")},
@@ -121,8 +120,8 @@ class SophosMACHostSensor(CoordinatorEntity, SensorEntity):
             manufacturer="Sophos",
             model="MAC Host" if self._host_type == "MACAddress" else "MAC Host Group",
             via_device=(DOMAIN, self.coordinator._config[CONF_HOST]),
-        )
-    
+        )  
+      
     @property
     def native_value(self) -> str:
         """Return the MAC address or list count as the state."""

@@ -7,13 +7,14 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
-
 from .const import DOMAIN, CONF_HOST, CONF_USERNAME, CONF_PASSWORD, CONF_PORT, DEFAULT_PORT
 from .binary_sensor import SophosDataUpdateCoordinator
+from .services import register_services
 
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS: list[str] = ["binary_sensor", "sensor", "switch"]
+
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Sophos Firewall from a config entry."""
@@ -40,6 +41,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         model="Firewall",
     )
 
+    # Register services
+    await register_services(hass, config)
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     return True
@@ -50,5 +54,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id)
+        hass.services.remove(DOMAIN, "add_to_rule")
+        hass.services.remove(DOMAIN, "remove_from_rule")
 
     return unload_ok
