@@ -15,6 +15,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, CONF_HOST, CONF_USERNAME, CONF_PASSWORD, CONF_PORT, DEFAULT_PORT
+from .api import set_firewall_rule_status
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -133,29 +134,19 @@ class SophosFirewallRuleSwitch(CoordinatorEntity, SwitchEntity):
         await self._set_status("Disable")
 
     async def _set_status(self, status: str) -> None:
-        """Set the rule status, preserving position."""
-        rule_data = next(
-            (r for r in self.coordinator.data.get("firewall_rules", [])
-             if r["name"] == self._rule_name), None
-        )
-        if rule_data is None:
-            return
+        """Set the rule status preserving all existing fields."""
+        config = self.coordinator._config
 
         await self.hass.async_add_executor_job(
-            _set_rule_status,
-            self.coordinator._config[CONF_HOST],
-            self.coordinator._config[CONF_USERNAME],
-            self.coordinator._config[CONF_PASSWORD],
-            self.coordinator._config.get(CONF_PORT, DEFAULT_PORT),
+            set_firewall_rule_status,
+            config[CONF_HOST],
+            config[CONF_USERNAME],
+            config[CONF_PASSWORD],
+            config.get(CONF_PORT, DEFAULT_PORT),
             self._rule_name,
-            "FirewallRule",
-            rule_data.get("policy_type", "Network"),
             status,
-            rule_data.get("position", ""),
-            rule_data.get("after_name", ""),
         )
         await self.coordinator.async_request_refresh()
-
 
 class SophosNATRuleSwitch(CoordinatorEntity, SwitchEntity):
     """Switch entity representing a Sophos NAT rule."""
