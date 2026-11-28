@@ -2,10 +2,6 @@
 from __future__ import annotations
 
 import logging
-import ssl
-import urllib.request
-import urllib.parse
-import xml.etree.ElementTree as ET
 from typing import Any
 
 import voluptuous as vol
@@ -15,6 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.exceptions import HomeAssistantError
 
+from .api import SophosAuthError, get_entities
 from .const import DOMAIN, CONF_HOST, CONF_USERNAME, CONF_PASSWORD, CONF_PORT, DEFAULT_PORT
 
 _LOGGER = logging.getLogger(__name__)
@@ -28,37 +25,12 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
     }
 )
 
-
 def _test_connection(host: str, username: str, password: str, port: int) -> bool:
-    """Test connection to Sophos firewall synchronously."""
-    payload = f"""<Request>
-  <Login>
-    <Username>{username}</Username>
-    <Password>{password}</Password>
-  </Login>
-  <Get>
-    <FirewallRule></FirewallRule>
-  </Get>
-</Request>"""
-
-    url = f"https://{host}:{port}/webconsole/APIController"
-    data = urllib.parse.urlencode({"reqxml": payload}).encode("utf-8")
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
-
-    req = urllib.request.Request(
-        url, data=data,
-        headers={"Content-Type": "application/x-www-form-urlencoded"}
-    )
-
-    with urllib.request.urlopen(req, context=ctx, timeout=10) as response:
-        xml = response.read().decode("utf-8")
-
-    root = ET.fromstring(xml)
-    login_status = root.findtext("Login/status", "")
-    if "Successful" not in login_status:
-        raise InvalidAuth
+    """Test connection and login to the Sophos firewall synchronously."""
+    try:
+        get_entities(host, username, password, port, "FirewallRule")
+    except SophosAuthError as err:
+        raise InvalidAuth from err
     return True
 
 
@@ -78,7 +50,6 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
         raise CannotConnect from err
 
     return {"title": f"Sophos Firewall ({data[CONF_HOST]})"}
-
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Sophos Firewall."""
@@ -110,10 +81,8 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-
 class CannotConnect(HomeAssistantError):
     """Error to indicate we cannot connect."""
-
 
 class InvalidAuth(HomeAssistantError):
     """Error to indicate there is invalid authentication."""

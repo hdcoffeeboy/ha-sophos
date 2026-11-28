@@ -85,6 +85,7 @@ class SophosRuleCard extends HTMLElement {
     } finally {
       this._busy = false;
       this._loading = false;
+      this.updateState();
     }
   }
 
@@ -103,6 +104,7 @@ class SophosRuleCard extends HTMLElement {
     } finally {
       this._busy = false;
       this._loading = false;
+      this.updateState();
     }
   }
 
@@ -121,6 +123,7 @@ class SophosRuleCard extends HTMLElement {
     } finally {
       this._busy = false;
       this._loading = false;
+      this.updateState();
     }
   }
 

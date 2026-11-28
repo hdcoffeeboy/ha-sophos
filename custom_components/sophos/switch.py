@@ -2,10 +2,6 @@
 from __future__ import annotations
 
 import logging
-import ssl
-import urllib.request
-import urllib.parse
-import xml.etree.ElementTree as ET
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
@@ -15,62 +11,27 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, CONF_HOST, CONF_USERNAME, CONF_PASSWORD, CONF_PORT, DEFAULT_PORT
-from .api import set_firewall_rule_status
+from .api import set_rule_status
 
 _LOGGER = logging.getLogger(__name__)
 
+DATA_KEYS = {"FirewallRule": "firewall_rules", "NATRule": "nat_rules"}
 
-def _set_rule_status(
-    host: str, username: str, password: str, port: int,
-    rule_name: str, rule_type: str, policy_type: str,
-    status: str, position: str, after_name: str
-) -> None:
-    """Set a firewall or NAT rule status synchronously."""
-    if position == "After" and after_name:
-        position_xml = f"""  <Position>After</Position>
-  <After>
-    <Name>{after_name}</Name>
-  </After>"""
-    else:
-        position_xml = f"  <Position>{position}</Position>"
 
-    policy_type_xml = f"\n      <PolicyType>{policy_type}</PolicyType>" if rule_type == "FirewallRule" else ""
-
-    payload = f"""<Request>
-  <Login>
-    <Username>{username}</Username>
-    <Password>{password}</Password>
-  </Login>
-  <Set>
-    <{rule_type}>
-      <Name>{rule_name}</Name>{policy_type_xml}
-{position_xml}
-      <Status>{status}</Status>
-    </{rule_type}>
-  </Set>
-</Request>"""
-
-    url = f"https://{host}:{port}/webconsole/APIController"
-    data = urllib.parse.urlencode({"reqxml": payload}).encode("utf-8")
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
-
-    req = urllib.request.Request(
-        url, data=data,
-        headers={"Content-Type": "application/x-www-form-urlencoded"}
+async def _async_set_rule_status(entity: CoordinatorEntity, tag: str, rule_name: str, status: str) -> None:
+    """Enable/disable a rule, then show the confirmed state straight away."""
+    config = entity.coordinator._config
+    confirmed = await entity.hass.async_add_executor_job(
+        set_rule_status,
+        config[CONF_HOST],
+        config[CONF_USERNAME],
+        config[CONF_PASSWORD],
+        config.get(CONF_PORT, DEFAULT_PORT),
+        tag,
+        rule_name,
+        status,
     )
-
-    with urllib.request.urlopen(req, context=ctx, timeout=10) as response:
-        xml = response.read().decode("utf-8")
-
-    root = ET.fromstring(xml)
-    status_el = root.find(f"{rule_type}/Status")
-    if status_el is not None:
-        code = status_el.get("code", "")
-        if code != "200":
-            raise Exception(f"Sophos API error [{code}]: {status_el.text}")
-
+    entity.coordinator.async_patch_item(DATA_KEYS[tag], rule_name, status=confirmed)
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -92,7 +53,6 @@ async def async_setup_entry(
     )
 
     async_add_entities(entities)
-
 
 class SophosFirewallRuleSwitch(CoordinatorEntity, SwitchEntity):
     """Switch entity representing a Sophos firewall rule."""
@@ -118,6 +78,13 @@ class SophosFirewallRuleSwitch(CoordinatorEntity, SwitchEntity):
         )
 
     @property
+    def available(self) -> bool:
+        """Unavailable (not off) when the rule is missing from the last poll."""
+        return super().available and any(
+            r["name"] == self._rule_name for r in self.coordinator.data.get("firewall_rules", [])
+        )
+
+    @property
     def is_on(self) -> bool:
         """Return true if the rule is enabled."""
         for rule in self.coordinator.data.get("firewall_rules", []):
@@ -134,19 +101,8 @@ class SophosFirewallRuleSwitch(CoordinatorEntity, SwitchEntity):
         await self._set_status("Disable")
 
     async def _set_status(self, status: str) -> None:
-        """Set the rule status preserving all existing fields."""
-        config = self.coordinator._config
-
-        await self.hass.async_add_executor_job(
-            set_firewall_rule_status,
-            config[CONF_HOST],
-            config[CONF_USERNAME],
-            config[CONF_PASSWORD],
-            config.get(CONF_PORT, DEFAULT_PORT),
-            self._rule_name,
-            status,
-        )
-        await self.coordinator.async_request_refresh()
+        """Set the rule status."""
+        await _async_set_rule_status(self, "FirewallRule", self._rule_name, status)
 
 class SophosNATRuleSwitch(CoordinatorEntity, SwitchEntity):
     """Switch entity representing a Sophos NAT rule."""
@@ -172,6 +128,13 @@ class SophosNATRuleSwitch(CoordinatorEntity, SwitchEntity):
         )
 
     @property
+    def available(self) -> bool:
+        """Unavailable (not off) when the rule is missing from the last poll."""
+        return super().available and any(
+            r["name"] == self._rule_name for r in self.coordinator.data.get("nat_rules", [])
+        )
+
+    @property
     def is_on(self) -> bool:
         """Return true if the rule is enabled."""
         for rule in self.coordinator.data.get("nat_rules", []):
@@ -188,25 +151,5 @@ class SophosNATRuleSwitch(CoordinatorEntity, SwitchEntity):
         await self._set_status("Disable")
 
     async def _set_status(self, status: str) -> None:
-        """Set the rule status, preserving position."""
-        rule_data = next(
-            (r for r in self.coordinator.data.get("nat_rules", [])
-             if r["name"] == self._rule_name), None
-        )
-        if rule_data is None:
-            return
-
-        await self.hass.async_add_executor_job(
-            _set_rule_status,
-            self.coordinator._config[CONF_HOST],
-            self.coordinator._config[CONF_USERNAME],
-            self.coordinator._config[CONF_PASSWORD],
-            self.coordinator._config.get(CONF_PORT, DEFAULT_PORT),
-            self._rule_name,
-            "NATRule",
-            "",
-            status,
-            rule_data.get("position", ""),
-            rule_data.get("after_name", ""),
-        )
-        await self.coordinator.async_request_refresh()
+        """Set the rule status."""
+        await _async_set_rule_status(self, "NATRule", self._rule_name, status)

@@ -21,7 +21,6 @@ from .vlan import get_vlans, SophosVLANSensor
 
 _LOGGER = logging.getLogger(__name__)
 
-
 class SophosDataUpdateCoordinator(DataUpdateCoordinator):
     """Coordinator to fetch all data from Sophos on a schedule."""
 
@@ -34,6 +33,20 @@ class SophosDataUpdateCoordinator(DataUpdateCoordinator):
             update_interval=timedelta(seconds=DEFAULT_SCAN_INTERVAL),
         )
         self._config = config
+
+    def async_patch_item(self, key: str, name: str, **fields) -> None:
+        """Update one item in the cached data and notify entities immediately.
+
+        Used after a confirmed write, so the UI does not wait for a full poll.
+        """
+        if not self.data:
+            return
+        data = dict(self.data)
+        data[key] = [
+            {**item, **fields} if item.get("name") == name else item
+            for item in data.get(key, [])
+        ]
+        self.async_set_updated_data(data)
 
     async def _async_update_data(self) -> dict:
         """Fetch all data from Sophos."""
@@ -82,7 +95,6 @@ class SophosDataUpdateCoordinator(DataUpdateCoordinator):
             }
         except Exception as err:
             raise UpdateFailed(f"Error communicating with Sophos: {err}") from err
-
 
 async def async_setup_entry(
     hass: HomeAssistant,

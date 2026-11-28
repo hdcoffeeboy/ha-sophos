@@ -2,10 +2,6 @@
 from __future__ import annotations
 
 import logging
-import ssl
-import urllib.request
-import urllib.parse
-import xml.etree.ElementTree as ET
 
 from homeassistant.components.binary_sensor import BinarySensorEntity, BinarySensorDeviceClass
 from homeassistant.helpers.entity import DeviceInfo, EntityCategory
@@ -13,38 +9,15 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, CONF_HOST
 
-_LOGGER = logging.getLogger(__name__)
+from .api import get_entities
 
+_LOGGER = logging.getLogger(__name__)
 
 def get_interfaces(host: str, username: str, password: str, port: int) -> list[dict]:
     """Fetch all interfaces from Sophos synchronously."""
-    payload = f"""<Request>
-  <Login>
-    <Username>{username}</Username>
-    <Password>{password}</Password>
-  </Login>
-  <Get>
-    <Interface></Interface>
-  </Get>
-</Request>"""
-
-    url = f"https://{host}:{port}/webconsole/APIController"
-    data = urllib.parse.urlencode({"reqxml": payload}).encode("utf-8")
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
-
-    req = urllib.request.Request(
-        url, data=data,
-        headers={"Content-Type": "application/x-www-form-urlencoded"}
-    )
-
-    with urllib.request.urlopen(req, context=ctx, timeout=10) as response:
-        xml = response.read().decode("utf-8")
-
-    root = ET.fromstring(xml)
+    elements = get_entities(host, username, password, port, "Interface")
     interfaces = []
-    for iface in root.findall("Interface"):
+    for iface in elements:
         name = iface.findtext("Name", "")
         if not name:
             continue
@@ -63,7 +36,6 @@ def get_interfaces(host: str, username: str, password: str, port: int) -> list[d
         })
 
     return interfaces
-
 
 class SophosInterfaceSensor(CoordinatorEntity, BinarySensorEntity):
     """Binary sensor entity representing a Sophos network interface."""
