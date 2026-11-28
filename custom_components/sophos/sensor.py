@@ -11,10 +11,9 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, CONF_HOST
-from .mac_host import SophosMACHostSensor
+from .mac_host import SophosMACHostSensor, mac_host_device_info
 
 _LOGGER = logging.getLogger(__name__)
-
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -58,7 +57,6 @@ async def async_setup_entry(
 
     async_add_entities(entities)
 
-
 class SophosMACHostRuleMembershipSensor(CoordinatorEntity, SensorEntity):
     """Sensor showing which firewall rules a MAC host is a member of."""
 
@@ -75,19 +73,9 @@ class SophosMACHostRuleMembershipSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def device_info(self) -> DeviceInfo:
-        """Return device information — attach to same device as MAC host sensor."""
-        from homeassistant.helpers import device_registry as dr
-        registry = dr.async_get(self._hass)
-        mac_upper = self._mac_address.upper()
-        for device in registry.devices.values():
-            for connection in device.connections:
-                if connection[0] == dr.CONNECTION_NETWORK_MAC:
-                    if connection[1].upper() == mac_upper:
-                        return DeviceInfo(
-                            connections={(dr.CONNECTION_NETWORK_MAC, self._mac_address.lower())},
-                        )
-        return DeviceInfo(
-            identifiers={(DOMAIN, f"{self.coordinator._config[CONF_HOST]}_mac_host_{self._host_name}")},
+        """Return device information — same device as the MAC host sensor."""
+        return mac_host_device_info(
+            self.coordinator, self._host_name, "MACAddress", self._mac_address
         )
 
     @property
@@ -112,7 +100,6 @@ class SophosMACHostRuleMembershipSensor(CoordinatorEntity, SensorEntity):
             if self._host_name in rule.get("source_networks", []):
                 member_rules.append(rule["name"])
         return member_rules
-
 
 class SophosFirewallRuleMembershipSensor(CoordinatorEntity, SensorEntity):
     """Sensor showing which MAC hosts are in a firewall rule's source networks."""

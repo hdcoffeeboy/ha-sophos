@@ -2,10 +2,6 @@
 from __future__ import annotations
 
 import logging
-import ssl
-import urllib.request
-import urllib.parse
-import xml.etree.ElementTree as ET
 
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.helpers import device_registry as dr
@@ -14,38 +10,15 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, CONF_HOST
 
-_LOGGER = logging.getLogger(__name__)
+from .api import get_entities
 
+_LOGGER = logging.getLogger(__name__)
 
 def get_mac_hosts(host: str, username: str, password: str, port: int) -> list[dict]:
     """Fetch all MAC hosts from Sophos synchronously."""
-    payload = f"""<Request>
-  <Login>
-    <Username>{username}</Username>
-    <Password>{password}</Password>
-  </Login>
-  <Get>
-    <MACHost></MACHost>
-  </Get>
-</Request>"""
-
-    url = f"https://{host}:{port}/webconsole/APIController"
-    data = urllib.parse.urlencode({"reqxml": payload}).encode("utf-8")
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
-
-    req = urllib.request.Request(
-        url, data=data,
-        headers={"Content-Type": "application/x-www-form-urlencoded"}
-    )
-
-    with urllib.request.urlopen(req, context=ctx, timeout=10) as response:
-        xml = response.read().decode("utf-8")
-
-    root = ET.fromstring(xml)
+    elements = get_entities(host, username, password, port, "MACHost")
     hosts = []
-    for mac_host in root.findall("MACHost"):
+    for mac_host in elements:
         name        = mac_host.findtext("Name", "")
         description = mac_host.findtext("Description", "")
         host_type   = mac_host.findtext("Type", "")
@@ -75,6 +48,25 @@ def get_mac_hosts(host: str, username: str, password: str, port: int) -> list[di
 
     return hosts
 
+def mac_host_device_info(coordinator, host_name: str, host_type: str, mac_address: str) -> DeviceInfo:
+    """Device info for a MAC host, shared by every entity on that device.
+
+    Always named, so HA never falls back to the config entry title.
+    Single-MAC hosts carry the MAC as a connection, so HA shows them as
+    linked to devices from other integrations (UniFi, Shelly, ...) with the
+    same MAC. HA keeps those as separate, linked devices; it does not rename them.
+    """
+    host = coordinator._config[CONF_HOST]
+    info = DeviceInfo(
+        identifiers={(DOMAIN, f"{host}_mac_host_{host_name}")},
+        name=host_name,
+        manufacturer="Sophos",
+        model="MAC Host" if host_type == "MACAddress" else "MAC Host Group",
+        via_device=(DOMAIN, host),
+    )
+    if host_type == "MACAddress" and mac_address:
+        info["connections"] = {(dr.CONNECTION_NETWORK_MAC, dr.format_mac(mac_address))}
+    return info
 
 class SophosMACHostSensor(CoordinatorEntity, SensorEntity):
     """Sensor entity representing a Sophos MAC host."""
@@ -91,37 +83,13 @@ class SophosMACHostSensor(CoordinatorEntity, SensorEntity):
         self._attr_name      = "MAC Host"
         self._attr_unique_id = f"sophos_mac_host_{self._host_name.lower().replace(' ', '_')}"
 
-    def _find_matching_device(self, hass) -> dr.DeviceEntry | None:
-        """Look up existing HA device by MAC address."""
-        if self._host_type != "MACAddress" or not self._mac_address:
-            return None
-        registry = dr.async_get(hass)
-        mac_upper = self._mac_address.upper()
-        _LOGGER.debug("Looking for MAC: %s", mac_upper)
-        for device in registry.devices.values():
-            for connection in device.connections:
-                _LOGGER.debug("Device %s connection: %s", device.name, connection)
-                if connection[0] == dr.CONNECTION_NETWORK_MAC:
-                    if connection[1].upper() == mac_upper:
-                        return device
-        return None
-
     @property
     def device_info(self) -> DeviceInfo:
-        """Return device information, merging with existing device if matched."""
-        matched = self._find_matching_device(self._hass)
-        if matched is not None:
-            return DeviceInfo(
-                connections={(dr.CONNECTION_NETWORK_MAC, self._mac_address.lower())},
-            )
-        return DeviceInfo(
-            identifiers={(DOMAIN, f"{self.coordinator._config[CONF_HOST]}_mac_host_{self._host_name}")},
-            name=self._host_name,
-            manufacturer="Sophos",
-            model="MAC Host" if self._host_type == "MACAddress" else "MAC Host Group",
-            via_device=(DOMAIN, self.coordinator._config[CONF_HOST]),
-        )  
-      
+        """Return device information for this MAC host."""
+        return mac_host_device_info(
+            self.coordinator, self._host_name, self._host_type, self._mac_address
+        )
+
     @property
     def native_value(self) -> str:
         """Return the MAC address or list count as the state."""
