@@ -115,4 +115,8 @@ async def async_setup_entry(
         for vlan in coordinator.data["vlans"]
     )
 
+    if getattr(coordinator, "snmp", None) is not None:
+        from .system import build_binary_sensors
+        entities.extend(build_binary_sensors(coordinator.snmp))
+
     async_add_entities(entities)

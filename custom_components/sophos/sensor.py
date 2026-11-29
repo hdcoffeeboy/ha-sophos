@@ -38,22 +38,15 @@ async def async_setup_entry(
     )
 
     # Firewall rule MAC host membership sensors
-    _LOGGER.debug(
-        "Firewall rules for membership sensors: %s",
-        [r.get("name") for r in coordinator.data["firewall_rules"]]
-    )
-
     entities.extend(
         SophosFirewallRuleMembershipSensor(coordinator, rule)
         for rule in coordinator.data["firewall_rules"]
         if rule.get("name")
     )
 
-    for i, entity in enumerate(entities):
-        if entity is None:
-            _LOGGER.error("Entity at index %d is None", i)
-        else:
-            _LOGGER.debug("Entity %d: %s", i, entity._attr_unique_id)
+    if getattr(coordinator, "snmp", None) is not None:
+        from .system import build_sensors
+        entities.extend(build_sensors(coordinator.snmp))
 
     async_add_entities(entities)
 

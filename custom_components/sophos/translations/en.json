@@ -1,0 +1,115 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Sophos Firewall",
+        "description": "Enter your Sophos Firewall connection details.",
+        "data": {
+          "host": "Host or IP Address",
+          "username": "Username",
+          "password": "Password",
+          "port": "Port"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the firewall. Check the host and port.",
+      "invalid_auth": "Invalid username or password.",
+      "unknown": "Unexpected error. Check the logs for details."
+    },
+    "abort": {
+      "already_configured": "This firewall is already configured."
+    }
+  },
+  "services": {
+    "add_to_rule": {
+      "name": "Add to Firewall Rule",
+      "description": "Add a network host to a firewall rule's source networks.",
+      "fields": {
+        "rule_name": {
+          "name": "Rule Name",
+          "description": "The name of the firewall rule (case-sensitive)."
+        },
+        "network_name": {
+          "name": "Network Name",
+          "description": "The name of the MAC host or network object to add."
+        }
+      }
+    },
+    "remove_from_rule": {
+      "name": "Remove from Firewall Rule",
+      "description": "Remove a network host from a firewall rule's source networks.",
+      "fields": {
+        "rule_name": {
+          "name": "Rule Name",
+          "description": "The name of the firewall rule (case-sensitive)."
+        },
+        "network_name": {
+          "name": "Network Name",
+          "description": "The name of the MAC host or network object to remove."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SNMP (device info, health, licenses)",
+        "description": "Optional. Enable SNMP on the firewall under Administration > SNMP, and allow SNMP for HA's zone under Administration > Device access. SNMPv3 is recommended.",
+        "data": {
+          "snmp_version": "SNMP version"
+        }
+      },
+      "snmp_v3": {
+        "title": "SNMPv3",
+        "description": "Use the SNMPv3 user configured on the firewall.",
+        "data": {
+          "snmp_user": "Username",
+          "snmp_auth_protocol": "Authentication algorithm",
+          "snmp_auth_key": "Authentication password",
+          "snmp_priv_protocol": "Encryption algorithm",
+          "snmp_priv_key": "Encryption password",
+          "snmp_port": "Port"
+        }
+      },
+      "snmp_v2c": {
+        "title": "SNMPv2c",
+        "description": "The community string is sent unencrypted. Restrict it to HA's IP on the firewall.",
+        "data": {
+          "snmp_community": "Community string",
+          "snmp_port": "Port"
+        }
+      }
+    },
+    "error": {
+      "snmp_failed": "No valid SNMP response. Check the settings, the firewall's SNMP agent, device access and allowed hosts. See the log for details."
+    }
+  },
+  "selector": {
+    "snmp_version": {
+      "options": {
+        "v3": "SNMPv3 (recommended)",
+        "v2c": "SNMPv2c",
+        "disabled": "Off"
+      }
+    },
+    "snmp_auth": {
+      "options": {
+        "SHA256": "SHA256",
+        "SHA512": "SHA512",
+        "SHA384": "SHA384",
+        "SHA224": "SHA224",
+        "SHA": "SHA",
+        "MD5": "MD5"
+      }
+    },
+    "snmp_priv": {
+      "options": {
+        "AES": "AES (128)",
+        "AES192": "AES-192",
+        "AES256": "AES-256",
+        "DES": "DES"
+      }
+    }
+  }
+}

@@ -1,11 +1,15 @@
 {
   "domain": "sophos",
   "name": "Sophos Firewall",
-  "codeowners": ["@hdcoffeeboy"],
+  "codeowners": [
+    "@hdcoffeeboy"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/hdcoffeeboy/ha-sophos",
   "integration_type": "hub",
   "iot_class": "local_polling",
-  "requirements": [],
+  "requirements": [
+    "pysnmp>=7.1.17,<8"
+  ],
   "version": "0.1.0"
 }
