@@ -157,12 +157,12 @@ class SophosOptionsFlow(config_entries.OptionsFlow):
         schema = vol.Schema({
             vol.Required(CONF_SNMP_USER, default=values.get(CONF_SNMP_USER, "")): str,
             vol.Required(CONF_SNMP_AUTH_PROTOCOL,
-                         default=values.get(CONF_SNMP_AUTH_PROTOCOL, "SHA256")):
-                _select(["SHA256", "SHA512", "SHA384", "SHA224", "SHA", "MD5"], "snmp_auth"),
+                         default=values.get(CONF_SNMP_AUTH_PROTOCOL, "sha256").lower()):
+                _select(["sha256", "sha512", "sha384", "sha224", "sha", "md5"], "snmp_auth"),
             vol.Required(CONF_SNMP_AUTH_KEY, default=values.get(CONF_SNMP_AUTH_KEY, "")): PASSWORD,
             vol.Required(CONF_SNMP_PRIV_PROTOCOL,
-                         default=values.get(CONF_SNMP_PRIV_PROTOCOL, "AES")):
-                _select(["AES", "AES192", "AES256", "DES"], "snmp_priv"),
+                         default=values.get(CONF_SNMP_PRIV_PROTOCOL, "aes").lower()):
+                _select(["aes", "aes192", "aes256", "des"], "snmp_priv"),
             vol.Required(CONF_SNMP_PRIV_KEY, default=values.get(CONF_SNMP_PRIV_KEY, "")): PASSWORD,
             vol.Required(CONF_SNMP_PORT, default=values.get(CONF_SNMP_PORT, DEFAULT_SNMP_PORT)): int,
         })

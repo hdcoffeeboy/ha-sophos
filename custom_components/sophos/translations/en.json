@@ -95,20 +95,20 @@
     },
     "snmp_auth": {
       "options": {
-        "SHA256": "SHA256",
-        "SHA512": "SHA512",
-        "SHA384": "SHA384",
-        "SHA224": "SHA224",
-        "SHA": "SHA",
-        "MD5": "MD5"
+        "sha256": "SHA256",
+        "sha512": "SHA512",
+        "sha384": "SHA384",
+        "sha224": "SHA224",
+        "sha": "SHA",
+        "md5": "MD5"
       }
     },
     "snmp_priv": {
       "options": {
-        "AES": "AES (128)",
-        "AES192": "AES-192",
-        "AES256": "AES-256",
-        "DES": "DES"
+        "aes": "AES (128)",
+        "aes192": "AES-192",
+        "aes256": "AES-256",
+        "des": "DES"
       }
     }
   }
