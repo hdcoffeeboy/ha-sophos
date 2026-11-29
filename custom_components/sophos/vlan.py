@@ -47,17 +47,17 @@ class SophosVLANSensor(CoordinatorEntity, BinarySensorEntity):
         super().__init__(coordinator)
         self._vlan_name      = vlan["name"]
         self._attr_name      = "Status"
-        self._attr_unique_id = f"sophos_vlan_{self._vlan_name.lower().replace(' ', '_')}"
+        self._attr_unique_id = f"{self.coordinator.id_prefix}_vlan_{self._vlan_name.lower().replace(' ', '_')}"
 
     @property
     def device_info(self) -> DeviceInfo:
         """Return device information for this VLAN."""
         return DeviceInfo(
-            identifiers={(DOMAIN, f"{self.coordinator._config[CONF_HOST]}_vlan_{self._vlan_name}")},
+            identifiers={(DOMAIN, f"{self.coordinator.id_prefix}_vlan_{self._vlan_name}")},
             name=self._vlan_name,
             manufacturer="Sophos",
             model="VLAN",
-            via_device=(DOMAIN, self.coordinator._config[CONF_HOST]),
+            via_device=(DOMAIN, self.coordinator.id_prefix),
         )
 
     @property

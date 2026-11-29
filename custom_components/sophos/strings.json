@@ -50,5 +50,66 @@
         }
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SNMP (device info, health, licenses)",
+        "description": "Optional. Enable SNMP on the firewall under Administration > SNMP, and allow SNMP for HA's zone under Administration > Device access. SNMPv3 is recommended.",
+        "data": {
+          "snmp_version": "SNMP version"
+        }
+      },
+      "snmp_v3": {
+        "title": "SNMPv3",
+        "description": "Use the SNMPv3 user configured on the firewall.",
+        "data": {
+          "snmp_user": "Username",
+          "snmp_auth_protocol": "Authentication algorithm",
+          "snmp_auth_key": "Authentication password",
+          "snmp_priv_protocol": "Encryption algorithm",
+          "snmp_priv_key": "Encryption password",
+          "snmp_port": "Port"
+        }
+      },
+      "snmp_v2c": {
+        "title": "SNMPv2c",
+        "description": "The community string is sent unencrypted. Restrict it to HA's IP on the firewall.",
+        "data": {
+          "snmp_community": "Community string",
+          "snmp_port": "Port"
+        }
+      }
+    },
+    "error": {
+      "snmp_failed": "No valid SNMP response. Check the settings, the firewall's SNMP agent, device access and allowed hosts. See the log for details."
+    }
+  },
+  "selector": {
+    "snmp_version": {
+      "options": {
+        "v3": "SNMPv3 (recommended)",
+        "v2c": "SNMPv2c",
+        "disabled": "Off"
+      }
+    },
+    "snmp_auth": {
+      "options": {
+        "SHA256": "SHA256",
+        "SHA512": "SHA512",
+        "SHA384": "SHA384",
+        "SHA224": "SHA224",
+        "SHA": "SHA",
+        "MD5": "MD5"
+      }
+    },
+    "snmp_priv": {
+      "options": {
+        "AES": "AES (128)",
+        "AES192": "AES-192",
+        "AES256": "AES-256",
+        "DES": "DES"
+      }
+    }
   }
 }

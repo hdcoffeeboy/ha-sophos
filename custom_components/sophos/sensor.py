@@ -38,22 +38,15 @@ async def async_setup_entry(
     )
 
     # Firewall rule MAC host membership sensors
-    _LOGGER.debug(
-        "Firewall rules for membership sensors: %s",
-        [r.get("name") for r in coordinator.data["firewall_rules"]]
-    )
-
     entities.extend(
         SophosFirewallRuleMembershipSensor(coordinator, rule)
         for rule in coordinator.data["firewall_rules"]
         if rule.get("name")
     )
 
-    for i, entity in enumerate(entities):
-        if entity is None:
-            _LOGGER.error("Entity at index %d is None", i)
-        else:
-            _LOGGER.debug("Entity %d: %s", i, entity._attr_unique_id)
+    if getattr(coordinator, "snmp", None) is not None:
+        from .system import build_sensors
+        entities.extend(build_sensors(coordinator.snmp))
 
     async_add_entities(entities)
 
@@ -69,7 +62,7 @@ class SophosMACHostRuleMembershipSensor(CoordinatorEntity, SensorEntity):
         self._mac_address    = mac_host["mac_address"]
         self._hass           = hass
         self._attr_name      = "Firewall Rule Membership"
-        self._attr_unique_id = f"sophos_mac_host_membership_{self._host_name.lower().replace(' ', '_')}"
+        self._attr_unique_id = f"{self.coordinator.id_prefix}_mac_host_membership_{self._host_name.lower().replace(' ', '_')}"
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -111,22 +104,17 @@ class SophosFirewallRuleMembershipSensor(CoordinatorEntity, SensorEntity):
         super().__init__(coordinator)
         self._rule_name      = rule["name"]
         self._attr_name      = "MAC Host Members"
-        self._attr_unique_id = f"sophos_rule_mac_members_{self._rule_name.lower().replace(' ', '_')}"
+        self._attr_unique_id = f"{self.coordinator.id_prefix}_rule_mac_members_{self._rule_name.lower().replace(' ', '_')}"
 
     @property
     def device_info(self) -> DeviceInfo:
         """Return device information — attach to firewall rule device."""
-        _LOGGER.debug(
-            "FirewallRuleMembership device_info: host=%s rule=%s",
-            self.coordinator._config.get(CONF_HOST),
-            self._rule_name,
-        )
         return DeviceInfo(
-            identifiers={(DOMAIN, f"{self.coordinator._config[CONF_HOST]}_rule_{self._rule_name}")},
+            identifiers={(DOMAIN, f"{self.coordinator.id_prefix}_rule_{self._rule_name}")},
             name=self._rule_name,
             manufacturer="Sophos",
             model="Firewall Rule",
-            via_device=(DOMAIN, self.coordinator._config[CONF_HOST]),
+            via_device=(DOMAIN, self.coordinator.id_prefix),
         )
     
     @property

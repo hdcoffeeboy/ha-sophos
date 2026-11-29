@@ -33,6 +33,9 @@ class SophosDataUpdateCoordinator(DataUpdateCoordinator):
             update_interval=timedelta(seconds=DEFAULT_SCAN_INTERVAL),
         )
         self._config = config
+        # Prefix for unique IDs and device identifiers: the config entry ID.
+        self.id_prefix: str | None = None
+        self.snmp = None
 
     def async_patch_item(self, key: str, name: str, **fields) -> None:
         """Update one item in the cached data and notify entities immediately.
@@ -114,5 +117,9 @@ async def async_setup_entry(
         SophosVLANSensor(coordinator, vlan)
         for vlan in coordinator.data["vlans"]
     )
+
+    if getattr(coordinator, "snmp", None) is not None:
+        from .system import build_binary_sensors
+        entities.extend(build_binary_sensors(coordinator.snmp))
 
     async_add_entities(entities)

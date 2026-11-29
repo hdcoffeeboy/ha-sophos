@@ -219,3 +219,107 @@ Fix:
   - The card calls `updateState()` when an action finishes.
 - Remaining wait is mostly Sophos applying the change.
 - Retest: bump the card resource `?v=N` and hard refresh, so the browser loads the new card.
+
+### 2026-11-29: research on firewall device info, licences and firmware (no code)
+
+Request: show the model, serial, licence, subscriptions and firmware version on the hub device, plus firmware update notification and install.
+
+Findings (web research, not tested on the owner's firewall):
+- **The XML API probably cannot provide these.** On SFOS 22 it is reported to reject SystemInfo / System / SystemStatus with error 529. It is a configuration API.
+  - Possible small wins, to test with curl: the `APIVersion` attribute on `<Response>` (tracks the firmware version), and the hostname (from `AdminSettings` / `HostnameSettings`).
+- **SNMP (SFOS-FIREWALL-MIB, enterprise 2604) has most of it:**
+  - `sfosDeviceName`, `sfosDeviceType` (model), `sfosDeviceFWVersion` (`.1.3.6.1.4.1.2604.5.1.1.3`), `sfosDeviceAppKey` (`.1.3.6.1.4.1.2604.5.1.1.4`).
+  - Per-module licence status and expiry, e.g. base firewall `.1.3.6.1.4.1.2604.5.1.5.1.1` / `.1.2`, web protection `.5.3.x`.
+  - Possibly uptime, CPU, memory and disk.
+  - Read-only. Needs SNMP turned on in Sophos (prefer v3) and `pysnmp` as a requirement. HA's own SNMP integration already uses pysnmp.
+  - Verify the OIDs against the MIB downloaded from the owner's firewall.
+- **Sophos Central API:**
+  - Firewall list: serial, model, firmware.
+  - Licensing API: subscriptions.
+  - A firmware upgrade check exists (a third-party tool uses it). No official upgrade endpoint has been confirmed.
+  - Needs the firewall managed in Central (SFOS 22 MR2+), API credentials, and an internet dependency.
+- **Firmware install from HA:** not possible with the XML API or SNMP. Only Central can do it, if at all.
+  - Installing a firewall firmware upgrade from HA would take down HA's own network path. Recommend notify-only: an `update` entity with no install, unless Central supports scheduling.
+
+Owner questions:
+1. Is SNMP on the firewall acceptable (v3, LAN-only)?
+2. Is the firewall managed in Sophos Central?
+3. Is notify-only acceptable for firmware?
+
+Proposed build once answered:
+- Hub device: model, serial, `sw_version` = firmware, `configuration_url`.
+- Diagnostic sensors: licence status and expiry per module.
+- `update` entity: installed version from SNMP or `APIVersion`. Latest version from Central only.
+- Optional: uptime, CPU, memory and disk sensors.
+- This links to the ID scheme to-do: the serial (or appliance key) is the natural stable ID for the firewall.
+
+Owner answers (2026-11-29):
+- SNMPv3 is OK. It is the source for device info, licences and health.
+- **No Sophos Central.** Stay purely local. A Central or "fleet" integration is out of scope for now. It would shift the integration from "HA's own router" to "manage many routers".
+- Notify-only for firmware is acceptable. **Limitation:** without Central there is no known local source for the *latest available* firmware. The `update` entity can show the installed version only, unless the XML API or SNMP turns out to expose it. Check the SNMP walk for this.
+- Next step: the owner enables SNMPv3 and runs a walk of `.1.3.6.1.4.1.2604.5.1` from the Mac (`/usr/bin/snmpwalk` is present). That confirms the OIDs before any code is written.
+
+### 2026-11-29: SNMP walk results (no code yet)
+
+Walked `.1.3.6.1.4.1.2604.5.1` over v2c on the owner's firewall (SFOS 22.0.1 MR-1, Home Edition virtual appliance). Meanings come from SFOS-FIREWALL-MIB (LibreNMS copy, 2018). Owner-specific values are deliberately not recorded here.
+
+| OID (2604.5.1.) | Object | Use |
+|---|---|---|
+| 1.1 / 1.2 / 1.3 / 1.4 | DeviceName / DeviceType (model code, e.g. `SFVH_...`) / FWVersion / AppKey (serial) | Hub device: name, model, `sw_version`, `serial_number`. The AppKey is the stable firewall ID for the unique-ID scheme. |
+| 1.6 | IPS signature version | diagnostic sensor |
+| 2.2 | UpTime (TimeTicks) | uptime / last-boot timestamp sensor |
+| 2.4.1 / 2.4.2 | Disk capacity MB / % used | sensors |
+| 2.5.1-2.5.4 | Memory MB / %, Swap MB / % | sensors |
+| 2.6 | Live (captive portal) users | sensor, optional |
+| 3.1-3.21 | Service status (pop3, imap4, smtp, ftp, http, av, as, dns, ha, ips, apache, ntp, tomcat, sslvpn, ipsec, database, network, garner, drouting, sshd, dgd) | Enum: 0 untouched, 1 stopped, 2 initializing, 3 running, 4 exiting, 5 dead, 6 frozen, 7 unregistered. Problem binary sensor; per-service diagnostics disabled by default. |
+| 4.1 / 4.4 / 4.5 | HA enabled / own HA state / peer HA state | diagnostics, only when HA is enabled |
+| 5.1-5.9 .1/.2 | Licence status / expiry: base FW, network prot., web prot., mail prot., web server prot., sandstorm, enhanced support, enhanced plus, central orchestration | Enum: 0 none, 1 evaluating, 2 notsubscribed, 3 subscribed, 4 expired, 5 deactivated. Expiry is text like "Dec 31 2999" ("fail" when not subscribed). |
+| 6.x | IPsec VPN profile table (static config) | ignore. The tunnel table is empty without tunnels. |
+| 9.2 | CPU temperature (tenths °C) | not present on a virtual appliance; read if present |
+
+- **CPU load is not in the Sophos MIB.** Try HOST-RESOURCES-MIB `hrProcessorLoad` (`.1.3.6.1.2.1.25.3.3.1.2`) or UCD `ssCpuIdle` (`.1.3.6.1.4.1.2021.11.11.0`).
+- **No firmware-available object.** The `update` entity would be installed-version only, so it is dropped. Firmware goes on the device page as `sw_version`.
+- **Mac tooling:** `/usr/bin/snmpwalk` (net-snmp 5.6) cannot do SHA-256/512, and the firewall offers only SHA256 or SHA512 for v3. Test v3 with pysnmp instead (the library the integration will use).
+
+### 2026-11-29: SNMP device info, health and licences (uncommitted, awaiting live test)
+
+Owner answers: support v2c and v3, with v3 preferred and the default. CPU load comes from HOST-RESOURCES-MIB `hrProcessorLoad`, which the owner's firewall exposes (4 cores).
+
+Built:
+- `snmp.py`: pysnmp client (HA core pins `pysnmp==7.1.27`; manifest requires `pysnmp>=7.1.17,<8`).
+  - Several GETs of 54 scalar OIDs, plus a walk of `hrProcessorLoad` (averaged).
+  - v3 supports SHA256/512/384/224/SHA/MD5 and AES-128/192/256/DES. v2c uses a community string.
+- `snmp_coordinator.py`: polls every 60 s. One shared SnmpEngine, created in the executor. pysnmp is imported only when SNMP is enabled, so the integration still loads without it.
+- Options flow (`config_flow.py`): choose SNMP version (v3 default, v2c, Off), then a credentials step. Validates with a real fetch. A change reloads the entry.
+- Hub device: `configuration_url`, plus model, `sw_version` (firmware) and `serial_number` (appliance key) from SNMP. These update when they change.
+- `system.py` entities (`has_entity_name`, unique ID `<entry_id>_snmp_<key>`, on the hub device):
+  - CPU, memory, swap and disk usage. CPU temperature if present. Live users (disabled by default).
+  - Last boot (stable timestamp). IPS signature version.
+  - License status (enum) per module, plus an expiry date where parseable.
+  - "Services" problem binary sensor (on for dead or frozen). A per-service enum sensor for each service, disabled by default.
+- `translations/en.json` added. Custom integrations need it; `strings.json` alone is not loaded. Config and service labels may have been raw keys until now.
+- Fixed review fault 2: the static path is registered once per HA run, so a reload no longer fails. Removed the leftover debug logging in `sensor.py` setup.
+- Tested offline against HA 2026.11.3 in a scratch venv: imports work, 46 entities build, unique IDs are unique, values are correct from the owner's walk data.
+- Not done: a firewall update entity (no source for the available version), HA-pair entities, SNMP retry when the first fetch at startup fails (needs a reload).
+- Live test (2026-11-29): SNMPv3 (SHA256/AES) works from the options flow. The firewall device shows model, firmware and serial, plus all sensors. A one-off reload failure happened because the old code had already registered the static path.
+- The hub device and entry title are now named after the SNMP hostname (`Sophos Firewall (<hostname>)`). Confirmed live. The HA 2026.11 "Hubs" list shows config entries by title, with all of the entry's devices beneath.
+
+### 2026-11-29: ID scheme (uncommitted, awaiting live test)
+
+Owner decisions: entity-ID scheme approved. Firewall-level entity IDs start with the hostname.
+
+- **Unique IDs** are `<entry_id>_<kind>_<slug>`, e.g. `<entry_id>_rule_switch_vlans_to_nas`. They were `sophos_<kind>_<slug>`.
+- **Device identifiers** are `<entry_id>` (hub) and `<entry_id>_rule_<name>` etc. They were `<host>...`.
+- An IP change no longer orphans devices. A second firewall cannot collide.
+- **Migration:** config entry VERSION 2. `async_migrate_entry` rewrites the registry once:
+  - Entity unique IDs and device identifiers are rewritten.
+  - Entity IDs, history and dashboards are kept.
+- **Entry unique_id:** set to the SNMP appliance key once known.
+- **Duplicates:** the config flow refuses a second entry for the same host.
+- **Hostname prefix:** SNMP entity IDs still starting `sophos_firewall_` are renamed to `<hostname>_...` once. Customised IDs are left alone. New ones get the prefix because the hub device is now named after the hostname.
+- Fixed while testing:
+  - `async_unload_entry` called `hass.services.remove()` (not allowed in the event loop), so **every reload of this integration failed**. It now uses `async_remove`.
+  - The manifest was missing `"dependencies": ["http"]`, which is needed for the card static path.
+- **Tests added** (`tests/`, `pytest.ini`, `requirements_test.txt`; uses pytest-homeassistant-custom-component). They cover the v1->v2 migration end to end (IDs, devices, hostname prefix, MAC connections, reload) and the duplicate-host abort. Run with `pytest` in a venv. The harness currently ships HA 2026.10.4.
+- Deprecation to handle before HA 2027.8: entity `DeviceInfo(via_device=...)` is deprecated in favour of `via_device_id`.
+- Live test (2026-11-29): migration, entity IDs, hostname prefix and reload confirmed on the owner's HA.

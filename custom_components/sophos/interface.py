@@ -48,17 +48,17 @@ class SophosInterfaceSensor(CoordinatorEntity, BinarySensorEntity):
         super().__init__(coordinator)
         self._iface_name     = iface["name"]
         self._attr_name      = "Status"
-        self._attr_unique_id = f"sophos_interface_{self._iface_name.lower().replace(' ', '_')}"
+        self._attr_unique_id = f"{self.coordinator.id_prefix}_interface_{self._iface_name.lower().replace(' ', '_')}"
 
     @property
     def device_info(self) -> DeviceInfo:
         """Return device information for this interface."""
         return DeviceInfo(
-            identifiers={(DOMAIN, f"{self.coordinator._config[CONF_HOST]}_interface_{self._iface_name}")},
+            identifiers={(DOMAIN, f"{self.coordinator.id_prefix}_interface_{self._iface_name}")},
             name=self._iface_name,
             manufacturer="Sophos",
             model="Interface",
-            via_device=(DOMAIN, self.coordinator._config[CONF_HOST]),
+            via_device=(DOMAIN, self.coordinator.id_prefix),
         )
 
     @property
