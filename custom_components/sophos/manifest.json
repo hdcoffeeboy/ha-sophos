@@ -5,6 +5,9 @@
     "@hdcoffeeboy"
   ],
   "config_flow": true,
+  "dependencies": [
+    "http"
+  ],
   "documentation": "https://github.com/hdcoffeeboy/ha-sophos",
   "integration_type": "hub",
   "iot_class": "local_polling",

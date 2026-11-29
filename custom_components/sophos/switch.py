@@ -64,17 +64,17 @@ class SophosFirewallRuleSwitch(CoordinatorEntity, SwitchEntity):
         super().__init__(coordinator)
         self._rule_name      = rule["name"]
         self._attr_name      = "Enabled"
-        self._attr_unique_id = f"sophos_rule_switch_{self._rule_name.lower().replace(' ', '_')}"
+        self._attr_unique_id = f"{self.coordinator.id_prefix}_rule_switch_{self._rule_name.lower().replace(' ', '_')}"
 
     @property
     def device_info(self) -> DeviceInfo:
         """Return device information."""
         return DeviceInfo(
-            identifiers={(DOMAIN, f"{self.coordinator._config[CONF_HOST]}_rule_{self._rule_name}")},
+            identifiers={(DOMAIN, f"{self.coordinator.id_prefix}_rule_{self._rule_name}")},
             name=self._rule_name,
             manufacturer="Sophos",
             model="Firewall Rule",
-            via_device=(DOMAIN, self.coordinator._config[CONF_HOST]),
+            via_device=(DOMAIN, self.coordinator.id_prefix),
         )
 
     @property
@@ -114,17 +114,17 @@ class SophosNATRuleSwitch(CoordinatorEntity, SwitchEntity):
         super().__init__(coordinator)
         self._rule_name      = rule["name"]
         self._attr_name      = "Enabled"
-        self._attr_unique_id = f"sophos_nat_rule_switch_{self._rule_name.lower().replace(' ', '_')}"
+        self._attr_unique_id = f"{self.coordinator.id_prefix}_nat_rule_switch_{self._rule_name.lower().replace(' ', '_')}"
 
     @property
     def device_info(self) -> DeviceInfo:
         """Return device information."""
         return DeviceInfo(
-            identifiers={(DOMAIN, f"{self.coordinator._config[CONF_HOST]}_nat_rule_{self._rule_name}")},
+            identifiers={(DOMAIN, f"{self.coordinator.id_prefix}_nat_rule_{self._rule_name}")},
             name=self._rule_name,
             manufacturer="Sophos",
             model="NAT Rule",
-            via_device=(DOMAIN, self.coordinator._config[CONF_HOST]),
+            via_device=(DOMAIN, self.coordinator.id_prefix),
         )
 
     @property

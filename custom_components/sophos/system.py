@@ -18,7 +18,7 @@ from homeassistant.helpers.entity import DeviceInfo, EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_HOST, DOMAIN
+from .const import DOMAIN
 
 SERVICE_STATE_OPTIONS = [
     "untouched", "stopped", "initializing", "running",
@@ -39,8 +39,7 @@ class SophosSystemEntity(CoordinatorEntity):
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.entry.entry_id}_snmp_{key}"
         self._attr_name = name
-        host = coordinator.entry.data[CONF_HOST]
-        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, host)})
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, coordinator.entry.entry_id)})
 
 
 class SophosStatSensor(SophosSystemEntity, SensorEntity):

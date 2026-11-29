@@ -303,3 +303,23 @@ Built:
 - Not done: a firewall update entity (no source for the available version), HA-pair entities, SNMP retry when the first fetch at startup fails (needs a reload).
 - Live test (2026-11-29): SNMPv3 (SHA256/AES) works from the options flow. The firewall device shows model, firmware and serial, plus all sensors. A one-off reload failure happened because the old code had already registered the static path.
 - The hub device and entry title are now named after the SNMP hostname (`Sophos Firewall (<hostname>)`). Confirmed live. The HA 2026.11 "Hubs" list shows config entries by title, with all of the entry's devices beneath.
+
+### 2026-11-29: ID scheme (uncommitted, awaiting live test)
+
+Owner decisions: entity-ID scheme approved. Firewall-level entity IDs start with the hostname.
+
+- **Unique IDs** are `<entry_id>_<kind>_<slug>`, e.g. `<entry_id>_rule_switch_vlans_to_nas`. They were `sophos_<kind>_<slug>`.
+- **Device identifiers** are `<entry_id>` (hub) and `<entry_id>_rule_<name>` etc. They were `<host>...`.
+- An IP change no longer orphans devices. A second firewall cannot collide.
+- **Migration:** config entry VERSION 2. `async_migrate_entry` rewrites the registry once:
+  - Entity unique IDs and device identifiers are rewritten.
+  - Entity IDs, history and dashboards are kept.
+- **Entry unique_id:** set to the SNMP appliance key once known.
+- **Duplicates:** the config flow refuses a second entry for the same host.
+- **Hostname prefix:** SNMP entity IDs still starting `sophos_firewall_` are renamed to `<hostname>_...` once. Customised IDs are left alone. New ones get the prefix because the hub device is now named after the hostname.
+- Fixed while testing:
+  - `async_unload_entry` called `hass.services.remove()` (not allowed in the event loop), so **every reload of this integration failed**. It now uses `async_remove`.
+  - The manifest was missing `"dependencies": ["http"]`, which is needed for the card static path.
+- **Tests added** (`tests/`, `pytest.ini`, `requirements_test.txt`; uses pytest-homeassistant-custom-component). They cover the v1->v2 migration end to end (IDs, devices, hostname prefix, MAC connections, reload) and the duplicate-host abort. Run with `pytest` in a venv. The harness currently ships HA 2026.10.4.
+- Deprecation to handle before HA 2027.8: entity `DeviceInfo(via_device=...)` is deprecated in favour of `via_device_id`.
+- Live test (2026-11-29): migration, entity IDs, hostname prefix and reload confirmed on the owner's HA.

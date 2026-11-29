@@ -56,7 +56,7 @@ def mac_host_device_info(coordinator, host_name: str, host_type: str, mac_addres
     linked to devices from other integrations (UniFi, Shelly, ...) with the
     same MAC. HA keeps those as separate, linked devices; it does not rename them.
     """
-    host = coordinator._config[CONF_HOST]
+    host = coordinator.id_prefix
     info = DeviceInfo(
         identifiers={(DOMAIN, f"{host}_mac_host_{host_name}")},
         name=host_name,
@@ -81,7 +81,7 @@ class SophosMACHostSensor(CoordinatorEntity, SensorEntity):
         self._mac_address    = mac_host["mac_address"]
         self._hass           = hass
         self._attr_name      = "MAC Host"
-        self._attr_unique_id = f"sophos_mac_host_{self._host_name.lower().replace(' ', '_')}"
+        self._attr_unique_id = f"{self.coordinator.id_prefix}_mac_host_{self._host_name.lower().replace(' ', '_')}"
 
     @property
     def device_info(self) -> DeviceInfo:

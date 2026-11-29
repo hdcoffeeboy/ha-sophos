@@ -60,7 +60,7 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Sophos Firewall."""
 
-    VERSION = 1
+    VERSION = 2
 
     @staticmethod
     @callback
@@ -75,6 +75,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
+            # Same firewall twice: refuse. (Once SNMP is set up, the entry's unique ID
+            # becomes the firewall's appliance key.)
+            self._async_abort_entries_match({CONF_HOST: user_input[CONF_HOST]})
             try:
                 info = await validate_input(self.hass, user_input)
             except CannotConnect:
