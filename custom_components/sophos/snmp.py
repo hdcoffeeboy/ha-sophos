@@ -27,7 +27,7 @@ _LOGGER = logging.getLogger(__name__)
 SNMP_TIMEOUT = 5
 SNMP_RETRIES = 1
 
-# Option values -> pysnmp protocol names.
+# Option values (case-insensitive) -> pysnmp protocol names.
 AUTH_PROTOCOLS = {
     "SHA256": "usmHMAC192SHA256AuthProtocol",
     "SHA512": "usmHMAC384SHA512AuthProtocol",
@@ -116,8 +116,8 @@ def build_auth(options: dict[str, Any]) -> CommunityData | UsmUserData:
         options["snmp_user"],
         authKey=options["snmp_auth_key"],
         privKey=options["snmp_priv_key"],
-        authProtocol=getattr(hlapi, AUTH_PROTOCOLS[options["snmp_auth_protocol"]]),
-        privProtocol=getattr(hlapi, PRIV_PROTOCOLS[options["snmp_priv_protocol"]]),
+        authProtocol=getattr(hlapi, AUTH_PROTOCOLS[options["snmp_auth_protocol"].upper()]),
+        privProtocol=getattr(hlapi, PRIV_PROTOCOLS[options["snmp_priv_protocol"].upper()]),
     )
 
 
