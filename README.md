@@ -4,6 +4,8 @@ A custom integration that brings a Sophos Firewall (SFOS) into Home Assistant. I
 
 The integration shows the firewall's rules, interfaces and MAC host objects as devices. It links Sophos host objects to the devices you already have in Home Assistant, using MAC addresses. It can enable or disable rules, and add hosts to or remove them from firewall rules. With SNMP it also reports firmware, health and license status.
 
+> **This project is merging into [ha_sophos_fw](https://github.com/johnnyh1975/ha_sophos_fw).** Its features (MAC host devices, rule membership with the same safety checks, and more to follow) are being moved into that integration, which @hdcoffeeboy now co-maintains. New users should install ha_sophos_fw. This repository stays available until the move is complete, but new features will go into ha_sophos_fw.
+
 > **Status: early (0.2.0).** Tested on one firewall: SFOS 22.0.1 MR-1, Home Edition virtual appliance, with Home Assistant 2026.11. Reports from other models and firmware versions are welcome.
 
 > This project is not affiliated with or endorsed by Sophos. "Sophos" and the Sophos logo are trademarks of Sophos Ltd.
